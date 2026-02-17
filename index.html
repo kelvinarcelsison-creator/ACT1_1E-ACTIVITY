@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>T‑Shirt Clothing Store</title>
+
+<style>
+body{font-family:Arial;margin:0;background:#f4f4f4;transition:.3s}
+header{background:#111;color:white;padding:15px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
+nav button{margin:5px;padding:8px 12px;border:none;border-radius:6px;cursor:pointer}
+section{padding:40px 20px}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+.card{background:white;padding:15px;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,0.1);text-align:center}
+.card img{width:100%;height:250px;object-fit:cover;border-radius:8px}
+.card button{margin-top:10px;width:100%;background:#111;color:white;border:none;padding:8px;cursor:pointer;border-radius:6px}
+#cart{position:fixed;right:0;top:0;width:280px;height:100%;background:#fff;border-left:2px solid #ccc;padding:15px;display:none;overflow:auto}
+.dark{background:#1e1e1e;color:white}
+footer{background:#111;color:white;text-align:center;padding:15px}
+input{padding:8px;border-radius:6px;border:1px solid #ccc;width:100%}
+.qty{display:flex;gap:5px;margin-top:5px}
+.qty button{flex:1}
+.modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.5);display:none;justify-content:center;align-items:center}
+.modal-box{background:white;padding:20px;border-radius:10px;text-align:center;width:300px}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>T‑Shirt Clothing</h2>
+<nav>
+<button onclick="go('home')">Home</button>
+<button onclick="go('shop')">Shop</button>
+<button onclick="go('contact')">Contact</button>
+<button onclick="toggleTheme()">🌙 Theme</button>
+<button onclick="toggleCart()">🛒 Cart (<span id='count'>0</span>)</button>
+</nav>
+</header>
+
+<section id="home">
+<h1>Welcome to our Clothing Store</h1>
+<p>Choose your favorite fashion T‑Shirt.</p>
+</section>
+
+<section id="shop">
+<h1>Shop</h1>
+<input placeholder="Search product..." oninput="searchProduct(this.value)">
+<br><br>
+<div class="products" id="products"></div>
+</section>
+
+<section id="contact">
+<h1>Contact</h1>
+<div class="card">
+<input id="name" placeholder="Your name"><br><br>
+<button onclick="sendMessage()">Send Message</button>
+</div>
+</section>
+
+<div id="cart">
+<h3>Your Cart</h3>
+<ul id="items"></ul>
+<h4>Total: ₱<span id="total">0</span></h4>
+<button onclick="openCheckout()">Checkout</button>
+</div>
+
+<div class="modal" id="checkoutModal">
+<div class="modal-box">
+<h3>Order Complete ✅</h3>
+<p>Thank you for your purchase!</p>
+<button onclick="closeCheckout()">Close</button>
+</div>
+</div>
+
+<footer>
+<p>© 2026 T‑Shirt Clothing</p>
+</footer>
+
+<script>
+const products=[
+{name:'Black Minimal Tee',price:300,img:'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab'},
+{name:'White Classic Shirt',price:320,img:'https://images.unsplash.com/photo-1503341455253-b2e723bb3dbb'},
+{name:'Graphic Streetwear Tee',price:450,img:'https://images.unsplash.com/photo-1489987707025-afc232f7ea0f'},
+{name:'Oversized Fashion Tee',price:500,img:'https://images.unsplash.com/photo-1520975916090-3105956dac38'},
+{name:'Urban Style Shirt',price:550,img:'https://images.unsplash.com/photo-1593032465171-8d3c8e9d1f4d'}
+];
+
+let cart=JSON.parse(localStorage.getItem('cart'))||[];
+
+function go(id){document.getElementById(id).scrollIntoView({behavior:'smooth'});} 
+function toggleTheme(){document.body.classList.toggle('dark');}
+
+function renderProducts(list=products){
+const container=document.getElementById('products');
+container.innerHTML='';
+list.forEach((p,i)=>{
+const div=document.createElement('div');
+div.className='card';
+div.innerHTML=`
+<img src='${p.img}' alt='${p.name}'>
+<h3>${p.name}</h3>
+<p>₱${p.price}</p>
+<button onclick='add(${i})'>Add to Cart</button>`;
+container.appendChild(div);
+});
+}
+
+function searchProduct(text){
+const filtered=products.filter(p=>p.name.toLowerCase().includes(text.toLowerCase()));
+renderProducts(filtered);
+}
+
+function add(i){
+const found=cart.find(c=>c.name===products[i].name);
+if(found){found.qty++;}else{cart.push({...products[i],qty:1});}
+saveCart();
+updateCart();
+}
+
+function saveCart(){localStorage.setItem('cart',JSON.stringify(cart));}
+
+function updateCart(){
+const list=document.getElementById('items');
+list.innerHTML='';
+let total=0;
+cart.forEach((item,index)=>{
+const li=document.createElement('li');
+li.innerHTML=`${item.name} x${item.qty} - ₱${item.price*item.qty}
+<div class='qty'>
+<button onclick='changeQty(${index},-1)'>-</button>
+<button onclick='changeQty(${index},1)'>+</button>
+<button onclick='removeItem(${index})'>Remove</button>
+</div>`;
+list.appendChild(li);
+total+=item.price*item.qty;
+});
+
+document.getElementById('total').textContent=total;
+document.getElementById('count').textContent=cart.reduce((a,b)=>a+b.qty,0);
+saveCart();
+}
+
+function changeQty(i,val){cart[i].qty+=val;if(cart[i].qty<=0)cart.splice(i,1);updateCart();}
+function removeItem(i){cart.splice(i,1);updateCart();}
+
+function toggleCart(){
+const c=document.getElementById('cart');
+c.style.display=c.style.display==='block'?'none':'block';
+}
+
+function openCheckout(){
+if(cart.length===0){alert('Cart empty');return;}
+cart=[];
+updateCart();
+document.getElementById('checkoutModal').style.display='flex';
+}
+
+function closeCheckout(){document.getElementById('checkoutModal').style.display='none';}
+
+function sendMessage(){
+const name=document.getElementById('name').value;
+if(!name){alert('Enter name');return;}
+alert('Message sent, '+name+'!');
+}
+
+renderProducts();
+updateCart();
+</script>
+
+</body>
+</html>
